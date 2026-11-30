@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (2026-11-30)
+
+- **Alle automatischen Texte zentral änderbar** (Form Studio → **Texte**, auch für Redakteure): Knöpfe, Überblick, Fehlermeldungen (Server und Browser), Adresse samt Ländernamen, Wiederholgruppe, IBAN, Schalter, Zwischenstand, E-Mail und PDF – je Sprache, mit Suche (`?search=` für Verweise aus anderen AddOns). Leer = Standardtext. Angaben im Formular gehen weiter vor. Deutsche Standardtexte sind unverändert.
+- **Englische Standardtexte:** Formulare in einer englischen Sprache (Code `en…`) zeigen automatische Texte jetzt auf Englisch; andere Sprachen fallen auf Deutsch zurück. PDF und Kopie-E-Mail folgen der Sprache der Einsendung, die E-Mail an das Haus der Standardsprache der Website.
+- EP `FORM_STUDIO_TEXT`, PHP `Texts::get()`. Die bisherigen Sprachschlüssel `form_studio_fe_*` und `form_studio_switch_on/off/required` entfallen.
+- Das Skript erhält seine Texte über `data-fs-config` (dadurch hat jedes Formular dieses Attribut). Die Standardwerte im Builder zeigen die zentralen Texte.
+- Eigene PDF-Vorlagen aus älteren Versionen behalten ihre festen Texte; neue Vorlagen verwenden die zentralen Texte.
+- Fix: Feldnamen mit `&` u. ä. wurden in der Pflichtmeldung des Ja/Nein-Schalters doppelt maskiert.
+
 ## 0.4.0 (2026-11-12)
 
 - **Knöpfe zu Formularen:** `<form-studio-button data-form="…" data-text="…" data-preset="…">` öffnet die Online-Seite, auf der das Formular eingebunden ist (aktuelle Domain zuerst, Vorbelegung per `fs_preset`). Markup über die neue **Knopf-Vorlage** in den Einstellungen (Platzhalter `{{url}}`, `{{text}}`, `{{form_name}}`, `{{form_key}}`, `{{form_id}}`) – passend zu UIkit, Bootstrap oder einem Overlay-Skript der Website. PHP: `Button::render()`, `Button::url()`. EP `FORM_STUDIO_BUTTON_PRESET`.

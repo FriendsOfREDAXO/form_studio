@@ -44,7 +44,7 @@ final class Processor
         $values = self::sanitize($form, $raw);
 
         if (!rex_csrf_token::factory('form_studio_' . $form->id)->isValid()) {
-            return Renderer::render($form, $values, [], 'Die Sitzung ist abgelaufen. Bitte senden Sie das Formular erneut ab.', $options);
+            return Renderer::render($form, $values, [], Texts::get('error_session', [], $form), $options);
         }
         $spam = SpamGuard::check(
             $form,
@@ -55,9 +55,9 @@ final class Processor
         );
         switch ($spam['status']) {
             case SpamGuard::EXPIRED:
-                return Renderer::render($form, $values, [], 'Das Formular war sehr lange geöffnet. Bitte prüfen Sie Ihre Angaben und senden Sie es erneut ab.', $options);
+                return Renderer::render($form, $values, [], Texts::get('error_expired', [], $form), $options);
             case SpamGuard::RATE_LIMIT:
-                return Renderer::render($form, $values, [], 'Sie haben in kurzer Zeit bereits mehrere Anfragen gesendet. Bitte versuchen Sie es später erneut oder rufen Sie uns an.', $options);
+                return Renderer::render($form, $values, [], Texts::get('error_rate_limit', [], $form), $options);
             case SpamGuard::SPAM:
             case SpamGuard::DUPLICATE:
                 // Spam und doppelte Klicks: wie ein Erfolg aussehen lassen, aber nichts erneut versenden
@@ -78,7 +78,7 @@ final class Processor
             if (!($visible[$name] ?? true)) {
                 continue;
             }
-            $item = ['name' => $name, 'label' => (string) ($field['label'] ?? $name), 'value' => $values[$name] ?? '', 'display' => self::display($field, $values[$name] ?? '')];
+            $item = ['name' => $name, 'label' => (string) ($field['label'] ?? $name), 'value' => $values[$name] ?? '', 'display' => self::display($field, $values[$name] ?? '', $form)];
             if (FieldTypes::isSensitive($field)) {
                 // für die anfragende Person (PDF-Download, Kopie): nur erkennbar, nicht verwertbar
                 $item['display_public'] = self::displayPublic($field, $values[$name] ?? '');
@@ -210,9 +210,11 @@ final class Processor
                 : (is_array($value) ? [] === $value : '' === (string) $value);
             if ('repeater' === $type) {
                 $min = max(0, (int) ($field['min_rows'] ?? 1));
-                $rowLabel = (string) ($field['row_label'] ?? '') ?: 'Eintrag';
+                $rowLabel = (string) ($field['row_label'] ?? '') ?: Texts::get('repeater_row', [], $form);
                 if ((!empty($field['required']) || $min > 0) && count((array) $value) < max(!empty($field['required']) ? 1 : 0, $min)) {
-                    $errors[$name] = 'Bitte geben Sie mindestens ' . max(1, $min) . ' ' . ($min > 1 ? 'Einträge' : 'Eintrag') . ' bei „' . $label . '“ an.';
+                    $errors[$name] = $min > 1
+                        ? Texts::get('error_repeater_many', ['min' => $min, 'label' => $label], $form)
+                        : Texts::get('error_repeater_one', ['min' => 1, 'label' => $label], $form);
                     continue;
                 }
                 foreach ((array) $value as $i => $row) {
@@ -221,19 +223,19 @@ final class Processor
                         $subLabel = (string) ($sub['label'] ?? $sub['name']);
                         $where = $rowLabel . ' ' . ($i + 1) . ': ';
                         if (!empty($sub['required']) && '' === $v) {
-                            $errors[$name] = $where . 'Bitte füllen Sie „' . $subLabel . '“ aus.';
+                            $errors[$name] = $where . Texts::get('error_required', ['label' => $subLabel], $form);
                             break 2;
                         }
                         if ('' !== $v && 'email' === ($sub['type'] ?? '') && !filter_var($v, FILTER_VALIDATE_EMAIL)) {
-                            $errors[$name] = $where . 'Bitte geben Sie eine gültige E-Mail-Adresse an.';
+                            $errors[$name] = $where . Texts::get('error_email', [], $form);
                             break 2;
                         }
                         if ('' !== $v && 'number' === ($sub['type'] ?? '') && !is_numeric($v)) {
-                            $errors[$name] = $where . '„' . $subLabel . '“ muss eine Zahl sein.';
+                            $errors[$name] = $where . Texts::get('error_number', ['label' => $subLabel], $form);
                             break 2;
                         }
                         if ('' !== $v && 'date' === ($sub['type'] ?? '') && !\DateTimeImmutable::createFromFormat('!Y-m-d', $v)) {
-                            $errors[$name] = $where . 'Bitte geben Sie ein gültiges Datum an.';
+                            $errors[$name] = $where . Texts::get('error_date', [], $form);
                             break 2;
                         }
                     }
@@ -243,43 +245,43 @@ final class Processor
 
             if (!empty($field['required']) && $empty) {
                 $errors[$name] = match ($type) {
-                    'consent' => 'Bitte bestätigen Sie: ' . $label,
-                    'switch' => \rex_i18n::msg('form_studio_switch_required', $label),
-                    default => 'Bitte füllen Sie „' . $label . '“ aus.',
+                    'consent' => Texts::get('error_consent', ['label' => $label], $form),
+                    'switch' => Texts::get('error_switch', ['label' => $label], $form),
+                    default => Texts::get('error_required', ['label' => $label], $form),
                 };
                 continue;
             }
             if ($empty) {
                 continue;
             }
-            if ('iban' === $type && '' !== ($ibanError = Iban::check((string) $value))) {
+            if ('iban' === $type && '' !== ($ibanError = Iban::check((string) $value, $form))) {
                 $errors[$name] = $ibanError;
             } elseif ('address' === $type) {
                 $a = (array) $value;
                 if ('' === (string) ($a['street'] ?? '') || '' === (string) ($a['zip'] ?? '') || '' === (string) ($a['city'] ?? '')) {
-                    $errors[$name] = 'Bitte geben Sie die vollständige Adresse an (Straße und Hausnummer, PLZ, Ort).';
-                } elseif ('' !== ($zipError = Address::checkZip((string) $a['zip'], (string) ($a['country'] ?: 'DE')))) {
+                    $errors[$name] = Texts::get('error_address', [], $form);
+                } elseif ('' !== ($zipError = Address::checkZip((string) $a['zip'], (string) ($a['country'] ?: 'DE'), $form))) {
                     $errors[$name] = $zipError;
                 }
             } elseif ('email' === $type && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
-                $errors[$name] = 'Bitte geben Sie eine gültige E-Mail-Adresse an.';
+                $errors[$name] = Texts::get('error_email', [], $form);
             } elseif (in_array($type, ['number', 'counter'], true)) {
                 if (!is_numeric($value)) {
-                    $errors[$name] = '„' . $label . '“ muss eine Zahl sein.';
+                    $errors[$name] = Texts::get('error_number', ['label' => $label], $form);
                 } elseif (isset($field['min']) && '' !== $field['min'] && (float) $value < (float) $field['min']) {
-                    $errors[$name] = '„' . $label . '“ muss mindestens ' . $field['min'] . ' sein.';
+                    $errors[$name] = Texts::get('error_min', ['label' => $label, 'min' => (string) $field['min']], $form);
                 } elseif (isset($field['max']) && '' !== $field['max'] && (float) $value > (float) $field['max']) {
-                    $errors[$name] = '„' . $label . '“ darf höchstens ' . $field['max'] . ' sein.';
+                    $errors[$name] = Texts::get('error_max', ['label' => $label, 'max' => (string) $field['max']], $form);
                 }
             } elseif ('date' === $type) {
                 $date = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $value);
                 if (!$date) {
-                    $errors[$name] = 'Bitte geben Sie ein gültiges Datum an.';
+                    $errors[$name] = Texts::get('error_date', [], $form);
                 } elseif (!empty($field['min_days_ahead']) && $date < new \DateTimeImmutable('today +' . (int) $field['min_days_ahead'] . ' days')) {
-                    $errors[$name] = 'Bitte wählen Sie ein Datum frühestens in ' . (int) $field['min_days_ahead'] . ' Tagen.';
+                    $errors[$name] = Texts::get('error_date_ahead', ['days' => (int) $field['min_days_ahead']], $form);
                 }
             } elseif ('tel' === $type && !preg_match('/^[\d\s+\/()\-.]{5,}$/', (string) $value)) {
-                $errors[$name] = 'Bitte geben Sie eine gültige Telefonnummer an.';
+                $errors[$name] = Texts::get('error_tel', [], $form);
             }
         }
         return $errors;
@@ -296,7 +298,7 @@ final class Processor
     }
 
     /** Lesbare Darstellung (Optionstexte statt Werte, Datum deutsch) */
-    public static function display(array $field, mixed $value): string
+    public static function display(array $field, mixed $value, ?Form $form = null): string
     {
         $type = (string) ($field['type'] ?? 'text');
         if ('iban' === $type) {
@@ -307,7 +309,7 @@ final class Processor
             return Iban::format((string) $value) . ($bank ? ' (' . $bank['name'] . ('' !== $bank['bic'] ? ', BIC ' . $bank['bic'] : '') . ')' : '');
         }
         if ('address' === $type) {
-            return Address::format((array) $value, !empty($field['with_country']));
+            return Address::format((array) $value, !empty($field['with_country']), $form);
         }
         if ('repeater' === $type) {
             $lines = [];
@@ -334,14 +336,14 @@ final class Processor
             return implode(', ', array_map(static fn ($v) => $labels[(string) $v] ?? (string) $v, (array) $value));
         }
         if ('consent' === $type) {
-            return '1' === (string) $value ? 'ja' : 'nein';
+            return '1' === (string) $value ? Texts::get('consent_yes', [], $form) : Texts::get('consent_no', [], $form);
         }
         if ('switch' === $type) {
             $on = trim((string) ($field['on_text'] ?? ''));
             $off = trim((string) ($field['off_text'] ?? ''));
             return '1' === (string) $value
-                ? ('' !== $on ? $on : \rex_i18n::msg('form_studio_switch_on'))
-                : ('' !== $off ? $off : \rex_i18n::msg('form_studio_switch_off'));
+                ? ('' !== $on ? $on : Texts::get('switch_on', [], $form))
+                : ('' !== $off ? $off : Texts::get('switch_off', [], $form));
         }
         if ('date' === $type && ($d = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $value))) {
             return $d->format('d.m.Y');

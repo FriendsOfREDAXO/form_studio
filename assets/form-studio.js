@@ -27,8 +27,44 @@
         try { return JSON.parse(node.getAttribute('data-fs-config') || '{}') || {}; } catch (e) { return {}; }
     }
 
+    // Notbehelf, falls das Markup (z. B. aus einem alten Seiten-Cache) keine Texte mitbringt.
+    // Maßgeblich sind die Texte aus lib/Texts.php bzw. Form Studio → Texte (data-fs-config, i18n).
+    var FALLBACK = {
+        step_default: 'Schritt {nr}',
+        step_counter: 'Schritt {nr} von {total}',
+        step_live: 'Schritt {nr} von {total}: {title}',
+        review_title: 'Überprüfen',
+        review_edit: 'Ändern',
+        review_edit_label: '{title} ändern',
+        review_empty: 'Keine Angaben',
+        review_time: '{time} Uhr',
+        error_field_required: 'Bitte füllen Sie dieses Feld aus.',
+        error_choose_one: 'Bitte wählen Sie eine Option.',
+        error_choose_some: 'Bitte wählen Sie mindestens eine Option.',
+        error_choose_entry: 'Bitte wählen Sie einen Eintrag.',
+        error_choose_date: 'Bitte wählen Sie ein Datum.',
+        error_choose_time: 'Bitte wählen Sie eine Uhrzeit.',
+        error_confirm: 'Bitte bestätigen Sie diesen Punkt.',
+        error_email: 'Bitte geben Sie eine gültige E-Mail-Adresse an.',
+        error_value_min: 'Der Wert muss mindestens {min} sein.',
+        error_value_max: 'Der Wert darf höchstens {max} sein.',
+        error_input: 'Bitte prüfen Sie Ihre Eingabe.',
+        switch_on: 'Ja',
+        switch_off: 'Nein',
+        repeater_row: 'Eintrag',
+        repeater_remove_label: '{label} entfernen',
+        repeater_added: '{label} hinzugefügt.',
+        repeater_removed: '{label} entfernt.',
+        iban_valid: 'IBAN gültig',
+        iban_invalid: 'Die IBAN ist nicht gültig – bitte prüfen Sie die Eingabe.',
+        draft_restored: 'Ihre Eingaben wurden wiederhergestellt.',
+        draft_clear: 'Eingaben löschen',
+        draft_cleared: 'Ihre gespeicherten Eingaben wurden gelöscht.'
+    };
+
+    // Text mit Platzhaltern: {label}, {min} …
     function format(text, args) {
-        return String(text || '').replace(/\{(\d+)\}/g, function (m, i) { return args[+i] == null ? '' : args[+i]; });
+        return String(text || '').replace(/\{(\w+)\}/g, function (m, name) { return args && args[name] != null ? args[name] : m; });
     }
 
     // Ereignisse für Statistik/Tracking: CustomEvent am Element, optional window.dataLayer (Einstellung „datalayer“)
@@ -68,6 +104,9 @@
     function init(form) {
         var cfg = config(form);
         var i18n = cfg.i18n || {};
+        function t(key, args) {
+            return format(i18n[key] == null ? FALLBACK[key] : i18n[key], args);
+        }
         // Spamschutz: Nachweis, dass ein echter Browser das Formular ausfüllt (erst bei Interaktion)
         var proof = form.querySelector('[data-fs-proof]');
         if (proof) {
@@ -92,7 +131,7 @@
 
         function stepTitle(step, index) {
             var legend = step && step.querySelector('legend');
-            return legend ? legend.textContent.trim() : 'Schritt ' + (index + 1);
+            return legend ? legend.textContent.trim() : t('step_default', { nr: index + 1 });
         }
 
         // Übergang zwischen den Schritten (Einstellung „transition“); bei reduzierter Bewegung aus
@@ -201,7 +240,7 @@
             }
             // Zähler „Schritt 2 von 5“ folgt übersprungenen Schritten sofort
             if (stepCount && shown && shown !== review && visibleSteps().indexOf(shown) !== -1) {
-                stepCount.textContent = format(i18n.step, [visibleSteps().indexOf(shown) + 1, visibleSteps().length]);
+                stepCount.textContent = t('step_counter', { nr: visibleSteps().indexOf(shown) + 1, total: visibleSteps().length });
             }
             // Werte ausgeblendeter Felder zählen nicht – neu einlesen für abhängige Bedingungen
             return visible;
@@ -239,13 +278,13 @@
                 if (i === index) { p.setAttribute('aria-current', 'step'); } else { p.removeAttribute('aria-current'); }
                 if (cfg.nav) { progressButton(p, i !== -1 && !p.hidden && i <= reached, i === index); }
             });
-            var title = inReview ? (i18n.review || '') : stepTitle(list[index], index);
+            var title = inReview ? t('review_title') : stepTitle(list[index], index);
             if (stepCount) {
-                stepCount.textContent = inReview ? title : format(i18n.step, [index + 1, list.length]);
+                stepCount.textContent = inReview ? title : t('step_counter', { nr: index + 1, total: list.length });
                 stepCount.hidden = false;
             }
             if (changed && shown) {
-                if (live) { live.textContent = inReview ? title : format(i18n.stepLive, [index + 1, list.length, title]); }
+                if (live) { live.textContent = inReview ? title : t('step_live', { nr: index + 1, total: list.length, title: title }); }
                 if (focus) { animate(target, index < previous ? -1 : 1); }
             }
             if (changed) {
@@ -290,15 +329,15 @@
         function message(el) {
             var v = el.validity;
             if (v.valueMissing) {
-                if (el.type === 'radio') { return 'Bitte wählen Sie eine Option.'; }
-                if (el.type === 'checkbox') { return el.closest('.fs-consent, .fs-switch') ? 'Bitte bestätigen Sie diesen Punkt.' : 'Bitte wählen Sie mindestens eine Option.'; }
-                if (el.tagName === 'SELECT') { return 'Bitte wählen Sie einen Eintrag.'; }
-                return 'Bitte füllen Sie dieses Feld aus.';
+                if (el.type === 'radio') { return t('error_choose_one'); }
+                if (el.type === 'checkbox') { return el.closest('.fs-consent, .fs-switch') ? t('error_confirm') : t('error_choose_some'); }
+                if (el.tagName === 'SELECT') { return t('error_choose_entry'); }
+                return t('error_field_required');
             }
-            if (v.typeMismatch && el.type === 'email') { return 'Bitte geben Sie eine gültige E-Mail-Adresse an.'; }
-            if (v.rangeUnderflow) { return 'Der Wert muss mindestens ' + el.min + ' sein.'; }
-            if (v.rangeOverflow) { return 'Der Wert darf höchstens ' + el.max + ' sein.'; }
-            if (v.patternMismatch || v.badInput || v.typeMismatch) { return 'Bitte prüfen Sie Ihre Eingabe.'; }
+            if (v.typeMismatch && el.type === 'email') { return t('error_email'); }
+            if (v.rangeUnderflow) { return t('error_value_min', { min: el.min }); }
+            if (v.rangeOverflow) { return t('error_value_max', { max: el.max }); }
+            if (v.patternMismatch || v.badInput || v.typeMismatch) { return t('error_input'); }
             return el.validationMessage;
         }
 
@@ -315,7 +354,7 @@
                     ok = false;
                     first = first || alt;
                     alt.setAttribute('aria-invalid', 'true');
-                    if (error) { error.textContent = 'Bitte wählen Sie ' + (orig.getAttribute('data-noCalendar') === 'true' ? 'eine Uhrzeit' : 'ein Datum') + '.'; }
+                    if (error) { error.textContent = orig.getAttribute('data-noCalendar') === 'true' ? t('error_choose_time') : t('error_choose_date'); }
                 } else {
                     alt.removeAttribute('aria-invalid');
                     if (error && alt !== orig) { error.textContent = ''; }
@@ -362,16 +401,16 @@
             box.innerHTML = '';
             visibleSteps().forEach(function (step, index) {
                 var legend = step.querySelector('legend');
-                var title = legend ? legend.textContent.trim() : 'Schritt ' + (index + 1);
+                var title = legend ? legend.textContent.trim() : t('step_default', { nr: index + 1 });
                 var group = el('section', 'fs-review__group');
                 var head = el('div', 'fs-review__head');
                 var h = el('h4', 'fs-review__title');
                 h.appendChild(el('span', 'fs-review__nr', String(index + 1)));
                 h.appendChild(document.createTextNode(title));
-                var edit = el('button', 'fs-link-button fs-review__edit', 'Ändern');
+                var edit = el('button', 'fs-link-button fs-review__edit', t('review_edit'));
                 edit.type = 'button';
                 edit.setAttribute('data-fs-goto', String(index));
-                edit.setAttribute('aria-label', title + ' ändern');
+                edit.setAttribute('aria-label', t('review_edit_label', { title: title }));
                 head.appendChild(h);
                 head.appendChild(edit);
                 group.appendChild(head);
@@ -380,7 +419,7 @@
                 if (dl.children.length) {
                     group.appendChild(dl);
                 } else {
-                    group.appendChild(el('p', 'fs-review__empty', 'Keine Angaben'));
+                    group.appendChild(el('p', 'fs-review__empty', t('review_empty')));
                 }
                 box.appendChild(group);
             });
@@ -431,7 +470,7 @@
                 Array.prototype.forEach.call(field.querySelectorAll('input, select, textarea'), function (el) {
                     if (el.disabled || !el.name || (el.type === 'hidden' && !el.hasAttribute('data-a11y-fs'))) { return; }
                     if (el.getAttribute('role') === 'switch') {
-                        text.push(el.getAttribute(el.checked ? 'data-fs-on' : 'data-fs-off') || (el.checked ? 'Ja' : 'Nein'));
+                        text.push(el.getAttribute(el.checked ? 'data-fs-on' : 'data-fs-off') || (el.checked ? t('switch_on') : t('switch_off')));
                     } else if ((el.type === 'radio' || el.type === 'checkbox')) {
                         if (el.checked) {
                             var l = el.closest('label');
@@ -442,7 +481,7 @@
                     } else if ((el.type === 'date' || el.hasAttribute('data-a11y-fs')) && /^\d{4}-\d{2}-\d{2}$/.test(el.value)) {
                         text.push(el.value.split('-').reverse().join('.'));
                     } else if ((el.type === 'time' || el.getAttribute('data-noCalendar') === 'true') && el.value) {
-                        text.push(el.value + ' Uhr');
+                        text.push(t('review_time', { time: el.value }));
                     } else if (el.value && !(field.querySelector('[data-fs-counter]') && +el.value === 0)) {
                         // Zähler mit 0 (z. B. „0 Zimmer“) weglassen
                         var unit = field.querySelector('.fs-counter__unit, .fs-unit__label');
@@ -480,13 +519,13 @@
             var status = rep.querySelector('[data-fs-repeater-status]');
             var min = parseInt(rep.getAttribute('data-min'), 10) || 0;
             var max = parseInt(rep.getAttribute('data-max'), 10) || 10;
-            var rowLabel = rep.getAttribute('data-row-label') || 'Eintrag';
+            var rowLabel = rep.getAttribute('data-row-label') || t('repeater_row');
             function renumber() {
                 var rows = list.querySelectorAll('[data-fs-row]');
                 Array.prototype.forEach.call(rows, function (row, i) {
                     row.querySelector('[data-fs-row-title]').textContent = rowLabel + ' ' + (i + 1);
                     var rm = row.querySelector('[data-fs-remove]');
-                    rm.setAttribute('aria-label', rowLabel + ' ' + (i + 1) + ' entfernen');
+                    rm.setAttribute('aria-label', t('repeater_remove_label', { label: rowLabel + ' ' + (i + 1) }));
                     rm.hidden = rows.length <= Math.max(1, min);
                     Array.prototype.forEach.call(row.querySelectorAll('[name]'), function (el) {
                         el.name = el.name.replace(/\]\[(?:\d+|__I__)\]\[/, '][' + i + '][');
@@ -508,7 +547,7 @@
                 var rows = list.querySelectorAll('[data-fs-row]');
                 var first = rows[rows.length - 1].querySelector('input, select, textarea');
                 if (first) { first.focus(); }
-                status.textContent = rowLabel + ' ' + rows.length + ' hinzugefügt.';
+                status.textContent = t('repeater_added', { label: rowLabel + ' ' + rows.length });
             });
             list.addEventListener('click', function (e) {
                 var rm = e.target.closest('[data-fs-remove]');
@@ -518,7 +557,7 @@
                 var idx = rows.indexOf(row);
                 row.remove();
                 renumber();
-                status.textContent = rowLabel + ' ' + (idx + 1) + ' entfernt.';
+                status.textContent = t('repeater_removed', { label: rowLabel + ' ' + (idx + 1) });
                 var next = list.querySelectorAll('[data-fs-row]')[Math.max(0, idx - 1)];
                 (next ? next.querySelector('input, select, textarea') : addBtn).focus();
                 form.dispatchEvent(new Event('input', { bubbles: true }));
@@ -541,16 +580,16 @@
                 var raw = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
                 var ok = /^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/.test(raw) && ibanMod97(raw) === 1;
                 if (!raw) { input.setCustomValidity(''); bankBox.textContent = ''; return; }
-                input.setCustomValidity(ok ? '' : 'Die IBAN ist nicht gültig – bitte prüfen Sie die Eingabe.');
+                input.setCustomValidity(ok ? '' : t('iban_invalid'));
                 if (!ok) {
-                    bankBox.textContent = final ? 'Die IBAN ist nicht gültig – bitte prüfen Sie die Eingabe.' : '';
+                    bankBox.textContent = final ? t('iban_invalid') : '';
                     bankBox.classList.toggle('is-error', !!final);
                     return;
                 }
                 bankBox.classList.remove('is-error');
                 if (!lookup || raw === lastChecked) { return; }
                 lastChecked = raw;
-                bankBox.textContent = '✓ IBAN gültig';
+                bankBox.textContent = '✓ ' + t('iban_valid');
                 fetch(lookup + '&iban=' + encodeURIComponent(raw), { headers: { Accept: 'application/json' } })
                     .then(function (r) { return r.ok ? r.json() : null; })
                     .then(function (d) {
@@ -865,8 +904,8 @@
         function notice(save, stop) {
             var box = el('div', 'fs-draft');
             box.setAttribute('role', 'status');
-            var text = el('p', 'fs-draft__text', i18n.restored || '');
-            var btn = el('button', 'fs-link-button fs-draft__clear', i18n.clear || '');
+            var text = el('p', 'fs-draft__text', t('draft_restored'));
+            var btn = el('button', 'fs-link-button fs-draft__clear', t('draft_clear'));
             btn.type = 'button';
             box.appendChild(text);
             box.appendChild(btn);
@@ -884,7 +923,7 @@
                 apply();
                 reached = 0;
                 if (multi) { show(0, false); }
-                text.textContent = i18n.cleared || '';
+                text.textContent = t('draft_cleared');
                 box.removeChild(btn);
                 box.setAttribute('tabindex', '-1');
                 box.focus();

@@ -18,8 +18,8 @@
     // Felder: key, type, label, Standardwert, Hilfetext, Auswahl (für select), abhängig von (Schalter)
     var SECTIONS = [
         { title: 's_flow', help: 's_flow_help', items: [
-            { key: 'submit_label', type: 'text', label: 'set_submit_label', def: 'Anfrage senden' },
-            { key: 'review_title', type: 'text', label: 'set_review_title', def: 'Überprüfen' },
+            { key: 'submit_label', type: 'text', label: 'set_submit_label', def: '' },
+            { key: 'review_title', type: 'text', label: 'set_review_title', def: '' },
             { key: 'transition', type: 'select', label: 'set_transition', def: 'none', help: 'set_transition_help',
                 options: { none: 'set_transition_none', slide: 'set_transition_slide', fade: 'set_transition_fade' } },
             { key: 'progress_nav', type: 'checkbox', label: 'set_progress_nav', def: false, help: 'set_progress_nav_help' },
@@ -27,8 +27,8 @@
             { key: 'auto_advance', type: 'checkbox', label: 'set_auto_advance', def: false, help: 'set_auto_advance_help' }
         ] },
         { title: 's_success', help: 's_success_help', items: [
-            { key: 'success_title', type: 'text', label: 'set_success_title', def: 'Vielen Dank für Ihre Anfrage!' },
-            { key: 'success_text', type: 'textarea', label: 'set_success_text', def: 'Wir melden uns schnellstmöglich bei Ihnen.', help: 'set_success_text_help' }
+            { key: 'success_title', type: 'text', label: 'set_success_title', def: '' },
+            { key: 'success_text', type: 'textarea', label: 'set_success_text', def: '', help: 'set_success_text_help' }
         ] },
         { title: 's_mail', help: 's_mail_help', items: [
             { key: 'mail_to', type: 'text', label: 'set_mail_to', def: '', help: 'set_mail_to_help' },
@@ -46,7 +46,7 @@
             { key: 'pdf_intro', type: 'textarea', label: 'set_pdf_intro', def: '', dep: 'pdf' },
             { key: 'pdf_outro', type: 'textarea', label: 'set_pdf_outro', def: '', dep: 'pdf', help: 'set_pdf_outro_help' },
             { key: 'pdf_signature', type: 'checkbox', label: 'set_pdf_signature', def: false, dep: 'pdf', help: 'set_pdf_signature_help' },
-            { key: 'pdf_signature_labels', type: 'text', label: 'set_pdf_signature_labels', def: 'Ort, Datum | Unterschrift', dep: 'pdf_signature', help: 'set_pdf_signature_labels_help' },
+            { key: 'pdf_signature_labels', type: 'text', label: 'set_pdf_signature_labels', def: '', dep: 'pdf_signature', help: 'set_pdf_signature_labels_help' },
             { key: 'pdf_template', type: 'pdftemplate', label: 'set_pdf_template', def: '', dep: 'pdf', help: 'set_pdf_template_help' }
         ] },
         { title: 's_store', help: 's_store_help', items: [
@@ -645,7 +645,12 @@
         var box = el('div', { class: 'fs-b-settings' });
         var emailFields = { '': self.t('set_sender_field_first') };
         this.allValueFields().forEach(function (f) { if (f.type === 'email') { emailFields[f.name] = f.label || f.name; } });
-        var value = function (item) { return self.settings[item.key] === undefined ? item.def : self.settings[item.key]; };
+        // Texte ohne eigene Angabe: die zentralen Texte (Form Studio → Texte)
+        var texts = self.config.texts || {};
+        var value = function (item) {
+            if (self.settings[item.key] !== undefined) { return self.settings[item.key]; }
+            return texts[item.key] === undefined ? item.def : texts[item.key];
+        };
         var depending = {};
         var hidden = {};
         SECTIONS.forEach(function (sec) { sec.items.forEach(function (item) { if (item.dep) { depending[item.dep] = true; } }); });

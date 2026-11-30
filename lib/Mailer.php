@@ -3,6 +3,7 @@
 namespace FriendsOfRedaxo\FormStudio;
 
 use rex_addon;
+use rex_clang;
 use rex_extension;
 use rex_extension_point;
 use rex_logger;
@@ -25,7 +26,7 @@ final class Mailer
             return;
         }
         $sender = Sender::forDomain($submission->domain);
-        $subject = (string) $form->setting('mail_subject', 'Neue Anfrage: ' . $form->name);
+        $subject = (string) $form->setting('mail_subject', Texts::get('mail_subject', ['form' => $form->name], $form, rex_clang::getStartId()));
         $withPdf = Pdf::available() && $form->setting('pdf', true);
         // zwei Fassungen: Hotel mit allen Angaben, anfragende Person mit maskierten vertraulichen Feldern
         $pdfTeam = $withPdf ? Pdf::render($form, $submission, $teamData) : '';
@@ -54,7 +55,7 @@ final class Mailer
             if (filter_var($sender['email'], FILTER_VALIDATE_EMAIL)) {
                 $mail->addReplyTo($sender['email'], $sender['name']);
             }
-            self::compose($mail, (string) $form->setting('copy_subject', 'Ihre Anfrage bei ' . ($sender['name'] ?: $form->name)), self::body($form, $submission, $sender, false, $publicData), $form->setting('pdf_attach_copy', true) ? $pdfCopy : '', $filename);
+            self::compose($mail, (string) $form->setting('copy_subject', Texts::get('copy_subject', ['name' => $sender['name'] ?: $form->name], $form, $submission->clangId)), self::body($form, $submission, $sender, false, $publicData), $form->setting('pdf_attach_copy', true) ? $pdfCopy : '', $filename);
             self::dispatch($mail, $form, 'copy');
         }
     }
@@ -117,13 +118,14 @@ final class Mailer
                 . '<td style="vertical-align:top;padding:6px 10px">' . nl2br(rex_escape((string) $item['display'])) . '</td></tr>';
         }
         $intro = $team
-            ? 'Über das Formular „' . rex_escape($form->name) . '“ ist eine neue Anfrage eingegangen (' . rex_escape($submission->domain) . ').'
-            : nl2br(rex_escape((string) $form->setting('copy_intro', 'vielen Dank für Ihre Anfrage. Hier noch einmal Ihre Angaben im Überblick – das PDF im Anhang können Sie für Ihre Unterlagen speichern. Wir melden uns schnellstmöglich bei Ihnen.')));
+            // E-Mail an das Haus: Standardsprache der Website
+            ? nl2br(rex_escape(Texts::get('mail_intro', ['form' => $form->name, 'domain' => $submission->domain], $form, rex_clang::getStartId())))
+            : nl2br(rex_escape((string) $form->setting('copy_intro', Texts::get('copy_intro', [], $form, $submission->clangId))));
         return '<div style="font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:640px">'
             . '<h2 style="color:' . $color . ';font-weight:normal">' . rex_escape((string) $form->setting('pdf_title', $form->name)) . '</h2>'
-            . '<p>' . ($team ? '' : 'Guten Tag,<br><br>') . $intro . '</p>'
+            . '<p>' . ($team ? '' : rex_escape(Texts::get('copy_greeting', [], $form, $submission->clangId)) . '<br><br>') . $intro . '</p>'
             . '<table style="border-collapse:collapse;width:100%;border-top:2px solid ' . $color . '">' . $rows . '</table>'
-            . ($team ? '' : '<p style="margin-top:20px">Herzliche Grüße<br>' . rex_escape($sender['name']) . '</p>')
+            . ($team ? '' : '<p style="margin-top:20px">' . rex_escape(Texts::get('copy_closing', [], $form, $submission->clangId)) . '<br>' . rex_escape($sender['name']) . '</p>')
             . '</div>';
     }
 }

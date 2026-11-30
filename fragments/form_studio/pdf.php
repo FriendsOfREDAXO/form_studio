@@ -12,13 +12,15 @@ $submission = $this->getVar('submission');
 $sender = $this->getVar('sender');
 $logo = $this->getVar('logo');
 $color = $sender['color'];
+// Automatische Texte (Form Studio → Texte) in der Sprache der Einsendung
+$t = static fn (string $key, array $replace = []): string => FriendsOfRedaxo\FormStudio\Texts::get($key, $replace, $form, $submission->clangId);
 $title = (string) $form->setting('pdf_title', $form->name);
-$intro = (string) $form->setting('pdf_intro', 'Vielen Dank für Ihre Anfrage. Diese Übersicht enthält Ihre Angaben; wir melden uns schnellstmöglich bei Ihnen.');
+$intro = (string) $form->setting('pdf_intro', $t('pdf_intro'));
 $outro = (string) $form->setting('pdf_outro', '');
 $signature = (bool) $form->setting('pdf_signature', false);
-$signatureLabels = array_values(array_filter(array_map('trim', explode('|', (string) $form->setting('pdf_signature_labels', 'Ort, Datum | Unterschrift'))), static fn (string $s): bool => '' !== $s));
-$date = date('d.m.Y, H:i', strtotime($submission->created)) . ' Uhr';
-$contact = array_filter([$sender['phone'] ? 'Tel. ' . $sender['phone'] : '', $sender['email'], $sender['web']]);
+$signatureLabels = array_values(array_filter(array_map('trim', explode('|', (string) $form->setting('pdf_signature_labels', $t('pdf_signature_labels')))), static fn (string $s): bool => '' !== $s));
+$created = strtotime($submission->created);
+$contact = array_filter([$sender['phone'] ? $t('pdf_phone', ['phone' => $sender['phone']]) : '', $sender['email'], $sender['web']]);
 // Angaben nach Schritten gliedern (wie „Ihre Angaben im Überblick“)
 $byName = [];
 // Datenfassung: vollständig fürs Hotel, maskiert für die anfragende Person (Variable „items“)
@@ -41,14 +43,14 @@ foreach ($form->steps() as $i => $step) {
         }
     }
     if ($items) {
-        $groups[] = ['title' => (string) ($step['title'] ?? 'Schritt ' . ($i + 1)), 'items' => $items];
+        $groups[] = ['title' => (string) ($step['title'] ?? $t('step_default', ['nr' => $i + 1])), 'items' => $items];
     }
 }
 if ($byName) {
-    $groups[] = ['title' => 'Weitere Angaben', 'items' => array_values($byName)];
+    $groups[] = ['title' => $t('pdf_more'), 'items' => array_values($byName)];
 }
 ?><!DOCTYPE html>
-<html lang="de">
+<html lang="<?= rex_escape(FriendsOfRedaxo\FormStudio\Texts::language($submission->clangId) ?: 'de') ?>">
 <head>
 <meta charset="utf-8">
 <style>
@@ -85,7 +87,7 @@ if ($byName) {
 </tr></table>
 
 <h1><?= rex_escape($title) ?></h1>
-<div class="meta">Eingegangen am <?= rex_escape($date) ?> · Vorgang <?= rex_escape(strtoupper(substr($submission->token, 0, 8))) ?></div>
+<div class="meta"><?= rex_escape($t('pdf_meta', ['date' => date('d.m.Y', $created), 'time' => date('H:i', $created), 'reference' => strtoupper(substr($submission->token, 0, 8))])) ?></div>
 <?php if ('' !== $intro): ?><div class="intro"><?= nl2br(rex_escape($intro)) ?></div><?php endif; ?>
 
 <?php foreach ($groups as $group): ?>

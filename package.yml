@@ -1,5 +1,5 @@
 package: form_studio
-version: '0.4.0'
+version: '0.5.0'
 author: 'Friends Of REDAXO'
 supportpage: https://github.com/FriendsOfREDAXO/form_studio
 
@@ -18,6 +18,10 @@ page:
         forms:
             title: 'translate:form_studio_forms'
             icon: rex-icon fa-list
+        texts:
+            title: 'translate:form_studio_texts'
+            icon: rex-icon fa-language
+            perm: form_studio[]
         settings:
             title: 'translate:form_studio_settings'
             icon: rex-icon fa-sliders
@@ -33,3 +37,4 @@ default_config:
     snippets_enabled: false
     snippets_category: 0
     snippet_map: []
+    texts: []

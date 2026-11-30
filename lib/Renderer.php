@@ -5,7 +5,6 @@ namespace FriendsOfRedaxo\FormStudio;
 use rex_addon;
 use rex_clang;
 use rex_csrf_token;
-use rex_i18n;
 use rex_media;
 use rex_url;
 
@@ -50,7 +49,7 @@ final class Renderer
 
         if ('' !== $formError || $errors) {
             $html .= '<div class="fs-alert fs-alert--danger" role="alert" tabindex="-1" data-fs-error-summary><p><strong>'
-                . rex_escape($formError ?: 'Bitte prüfen Sie die markierten Angaben.') . '</strong></p>';
+                . rex_escape($formError ?: self::t($form, 'error_summary')) . '</strong></p>';
             if ($errors) {
                 $html .= '<ul class="fs-alert__list">';
                 foreach ($errors as $name => $message) {
@@ -62,14 +61,14 @@ final class Renderer
         }
 
         if ($multi) {
-            $html .= '<ol class="fs-progress" aria-label="Fortschritt" data-fs-progress>';
+            $html .= '<ol class="fs-progress" aria-label="' . rex_escape(self::t($form, 'nav_progress')) . '" data-fs-progress>';
             foreach ($steps as $i => $step) {
                 $html .= '<li data-fs-progress-item="' . $i . '"' . self::condAttr($step) . '><span class="fs-progress__nr">' . ($i + 1) . '</span><span class="fs-progress__label">'
-                    . rex_escape((string) ($step['title'] ?? 'Schritt ' . ($i + 1))) . '</span></li>';
+                    . rex_escape((string) ($step['title'] ?? self::t($form, 'step_default', ['nr' => $i + 1]))) . '</span></li>';
             }
             // Eigener letzter Reiter zur Kontrolle (nur mit JavaScript, ohne JS bleibt es ein einseitiges Formular)
             $html .= '<li data-fs-progress-item="review" hidden><span class="fs-progress__nr" aria-hidden="true">✓</span><span class="fs-progress__label">'
-                . rex_escape((string) $form->setting('review_title', 'Überprüfen')) . '</span></li>';
+                . rex_escape((string) $form->setting('review_title', self::t($form, 'review_title'))) . '</span></li>';
             $html .= '</ol>';
             if (!empty($config['counter'])) {
                 // Text „Schritt 2 von 5“ – füllt form-studio.js (übersprungene Schritte zählen nicht)
@@ -95,8 +94,8 @@ final class Renderer
             $html .= '</div>';
             if ($multi) {
                 $html .= '<div class="fs-nav">'
-                    . ($i > 0 ? '<button type="button" class="fs-button fs-button--secondary" data-fs-prev hidden>Zurück</button>' : '<span></span>')
-                    . '<button type="button" class="fs-button fs-button--primary" data-fs-next hidden>Weiter</button>'
+                    . ($i > 0 ? '<button type="button" class="fs-button fs-button--secondary" data-fs-prev hidden>' . rex_escape(self::t($form, 'nav_prev')) . '</button>' : '<span></span>')
+                    . '<button type="button" class="fs-button fs-button--primary" data-fs-next hidden>' . rex_escape(self::t($form, 'nav_next')) . '</button>'
                     . '</div>';
             }
             $html .= '</fieldset>';
@@ -104,15 +103,15 @@ final class Renderer
 
         if ($multi) {
             $html .= '<section class="fs-review" data-fs-review hidden aria-labelledby="' . $id . '-review">'
-                . '<h3 class="fs-step__title" id="' . $id . '-review" tabindex="-1">Ihre Angaben im Überblick</h3>'
-                . '<p class="fs-step__intro">Bitte prüfen Sie Ihre Angaben. Über „Ändern“ gelangen Sie direkt zum jeweiligen Schritt.</p>'
+                . '<h3 class="fs-step__title" id="' . $id . '-review" tabindex="-1">' . rex_escape(self::t($form, 'review_heading')) . '</h3>'
+                . '<p class="fs-step__intro">' . rex_escape(self::t($form, 'review_intro')) . '</p>'
                 . '<div class="fs-review__groups" data-fs-summary-list></div>'
-                . '<div class="fs-nav"><button type="button" class="fs-button fs-button--secondary" data-fs-prev>Zurück</button><span></span></div>'
+                . '<div class="fs-nav"><button type="button" class="fs-button fs-button--secondary" data-fs-prev>' . rex_escape(self::t($form, 'nav_prev')) . '</button><span></span></div>'
                 . '</section>';
         }
         $html .= '<div class="fs-submit"><button type="submit" class="fs-button fs-button--primary fs-button--large" data-fs-submit>'
-            . rex_escape((string) $form->setting('submit_label', 'Anfrage senden')) . '</button></div>';
-        $html .= '<p class="fs-required-note"><span aria-hidden="true">*</span> Pflichtangabe</p>';
+            . rex_escape((string) $form->setting('submit_label', self::t($form, 'submit_label'))) . '</button></div>';
+        $html .= '<p class="fs-required-note"><span aria-hidden="true">*</span> ' . rex_escape(self::t($form, 'required_note')) . '</p>';
         $html .= '</form>' . self::pickerAssets() . '</div>';
         return self::frameworkClasses($form, $html);
     }
@@ -149,7 +148,7 @@ final class Renderer
     {
         $text = trim((string) ($options['success_text'] ?? ''));
         if ('' === $text) {
-            $text = (string) $form->setting('success_text', 'Wir melden uns schnellstmöglich bei Ihnen.');
+            $text = (string) $form->setting('success_text', self::t($form, 'success_text'));
         }
         // Erfolgsseite braucht nur Entwurf (verwerfen) und dataLayer
         $config = array_intersect_key(self::clientConfig($form, false), ['draft' => 1, 'datalayer' => 1, 'key' => 1]);
@@ -157,13 +156,13 @@ final class Renderer
         $html = '<div class="fs' . self::wrapperClass($options) . '" id="fs-' . $form->id . '">' . self::assets()
             . '<div class="fs-success" role="status" tabindex="-1" data-fs-success'
             . ($config ? ' data-fs-config="' . rex_escape(json_encode($config, JSON_UNESCAPED_UNICODE)) . '"' : '') . '>'
-            . '<h2 class="fs-success__title">' . rex_escape((string) $form->setting('success_title', 'Vielen Dank für Ihre Anfrage!')) . '</h2>'
+            . '<h2 class="fs-success__title">' . rex_escape((string) $form->setting('success_title', self::t($form, 'success_title'))) . '</h2>'
             . '<p>' . nl2br(rex_escape($text)) . '</p>';
         if ($form->setting('pdf', true) && '' !== $token) {
             // frontendController() liefert die URL bereits HTML-maskiert (&amp;) – nicht erneut escapen
-            $url = rex_url::frontendController(['rex-api-call' => 'form_studio_pdf', 'token' => $token]);
+            $url = rex_url::frontendController(self::withClang(['rex-api-call' => 'form_studio_pdf', 'token' => $token]));
             $html .= '<p><a class="fs-button fs-button--secondary" href="' . $url . '" download>'
-                . '<svg class="fs-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2v10m0 0-4-4m4 4 4-4M3 14v3h14v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Ihre Anfrage als PDF speichern</a></p>';
+                . '<svg class="fs-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2v10m0 0-4-4m4 4 4-4M3 14v3h14v-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> ' . rex_escape(self::t($form, 'success_pdf')) . '</a></p>';
         }
         return self::frameworkClasses($form, $html . '</div></div>');
     }
@@ -268,7 +267,7 @@ final class Renderer
                 break;
             case 'select':
                 $control = '<select class="fs-control fs-control--select" id="' . $id . '" name="' . $inputName . '"' . $req . $aria . '>'
-                    . '<option value="">' . rex_escape((string) ($field['placeholder'] ?? 'Bitte wählen …')) . '</option>';
+                    . '<option value="">' . rex_escape((string) ($field['placeholder'] ?? self::t($form, 'select_placeholder'))) . '</option>';
                 foreach (self::options($field) as $opt) {
                     $control .= '<option value="' . rex_escape($opt['value']) . '"' . ((string) $value === $opt['value'] ? ' selected' : '') . '>' . rex_escape($opt['label']) . '</option>';
                 }
@@ -306,8 +305,8 @@ final class Renderer
                 // Ja/Nein-Schalter: echte Checkbox mit role="switch"; Zustandstext nur per CSS (ohne JavaScript korrekt)
                 $on = trim((string) ($field['on_text'] ?? ''));
                 $off = trim((string) ($field['off_text'] ?? ''));
-                $on = '' !== $on ? $on : self::t('form_studio_switch_on', 'Ja');
-                $off = '' !== $off ? $off : self::t('form_studio_switch_off', 'Nein');
+                $on = '' !== $on ? $on : self::t($form, 'switch_on');
+                $off = '' !== $off ? $off : self::t($form, 'switch_off');
                 $checked = is_array($value) ? false : in_array(strtolower((string) $value), ['1', 'true', 'on', 'yes', 'ja'], true) || true === $value;
                 $control = '<label class="fs-switch"><input class="fs-switch__input" type="checkbox" role="switch" id="' . $id . '" name="' . $inputName . '" value="1"'
                     . ($checked ? ' checked' : '') . $req . $aria . ' aria-labelledby="' . $id . '-label" data-fs-on="' . rex_escape($on) . '" data-fs-off="' . rex_escape($off) . '">'
@@ -317,24 +316,24 @@ final class Renderer
                 return $wrap . '<div class="fs-label" id="' . $id . '-label">' . $label . '</div>' . $help . $control . $err . '</div>';
             case 'iban':
                 // Formatierung und Prüfung im Browser (form-studio.js), Bank/BIC über die Lookup-API (ohne Kontonummer)
-                $lookup = false !== ($field['bank_lookup'] ?? true) ? rex_url::frontendController(['rex-api-call' => 'form_studio_lookup', 'kind' => 'iban'], false) : '';
+                $lookup = false !== ($field['bank_lookup'] ?? true) ? self::lookupUrl('iban') : '';
                 $control = '<input class="fs-control fs-control--iban" type="text" id="' . $id . '" name="' . $inputName . '" value="' . rex_escape(Iban::format((string) $value)) . '"'
                     . ' inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="42" placeholder="DE00 0000 0000 0000 0000 00" data-fs-iban'
                     . ('' !== $lookup ? ' data-fs-iban-lookup="' . rex_escape($lookup) . '"' : '') . $req . $aria . '>'
                     . '<div class="fs-iban__bank" data-fs-iban-bank aria-live="polite"></div>';
                 break;
             case 'address':
-                return $wrap . '<div class="fs-label" id="' . $id . '-label">' . $label . '</div>' . $help . self::address($field, $id, $inputName, (array) $value, $required, $aria) . $err . '</div>';
+                return $wrap . '<div class="fs-label" id="' . $id . '-label">' . $label . '</div>' . $help . self::address($form, $field, $id, $inputName, (array) $value, $required, $aria) . $err . '</div>';
             case 'repeater':
                 return $wrap . '<div class="fs-label" id="' . $id . '-label">' . $label . '</div>' . $help . self::repeater($form, $field, $id, $inputName, $value, $aria) . $err . '</div>';
             case 'counter':
                 $min = (int) ($field['min'] ?? 0);
                 $max = isset($field['max']) && '' !== $field['max'] ? (int) $field['max'] : null;
                 $control = '<div class="fs-counter" data-fs-counter>'
-                    . '<button type="button" class="fs-button fs-button--secondary fs-counter__btn" data-fs-dec aria-label="weniger" aria-controls="' . $id . '">−</button>'
+                    . '<button type="button" class="fs-button fs-button--secondary fs-counter__btn" data-fs-dec aria-label="' . rex_escape(self::t($form, 'counter_less')) . '" aria-controls="' . $id . '">−</button>'
                     . '<input class="fs-control fs-counter__input" type="number" inputmode="numeric" id="' . $id . '" name="' . $inputName . '" value="' . rex_escape((string) $value) . '"'
                     . ' min="' . $min . '"' . (null !== $max ? ' max="' . $max . '"' : '') . ' step="' . max(1, (int) ($field['step'] ?? 1)) . '"' . $req . $aria . '>'
-                    . '<button type="button" class="fs-button fs-button--secondary fs-counter__btn" data-fs-inc aria-label="mehr" aria-controls="' . $id . '">+</button>'
+                    . '<button type="button" class="fs-button fs-button--secondary fs-counter__btn" data-fs-inc aria-label="' . rex_escape(self::t($form, 'counter_more')) . '" aria-controls="' . $id . '">+</button>'
                     . (!empty($field['unit']) ? '<span class="fs-counter__unit">' . rex_escape((string) $field['unit']) . '</span>' : '')
                     . '</div>';
                 break;
@@ -426,31 +425,31 @@ final class Renderer
      *
      * @param array<string, string> $value
      */
-    private static function address(array $field, string $id, string $inputName, array $value, bool $required, string $aria): string
+    private static function address(Form $form, array $field, string $id, string $inputName, array $value, bool $required, string $aria): string
     {
         $req = $required ? ' required' : '';
         $suggest = false !== ($field['address_suggest'] ?? true);
         $countries = array_values(array_filter(array_map('trim', explode(',', strtoupper((string) ($field['countries'] ?? '')))), static fn ($c) => isset(Address::COUNTRIES[$c])));
         $withCountry = !empty($field['with_country']);
         $v = static fn (string $k): string => rex_escape((string) ($value[$k] ?? ''));
-        $lookup = $suggest ? rex_url::frontendController(['rex-api-call' => 'form_studio_lookup', 'kind' => 'address'], false) : '';
+        $lookup = $suggest ? self::lookupUrl('address') : '';
         $html = '<div class="fs-address" role="group" aria-labelledby="' . $id . '-label"' . ('' !== $lookup ? ' data-fs-address="' . rex_escape($lookup) . '" data-countries="' . rex_escape(implode(',', $countries)) . '"' : '') . '>';
-        $html .= '<div class="fs-address__street"><label class="fs-sublabel" for="' . $id . '">Straße und Hausnummer</label>'
+        $html .= '<div class="fs-address__street"><label class="fs-sublabel" for="' . $id . '">' . rex_escape(self::t($form, 'address_street')) . '</label>'
             . '<div class="fs-combobox"><input class="fs-control" type="text" id="' . $id . '" name="' . $inputName . '[street]" value="' . $v('street') . '"'
             . ($suggest
                 ? ' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' . $id . '-list" autocomplete="off" data-fs-address-input'
                 : ' autocomplete="address-line1"')
             . $req . $aria . '>'
-            . ($suggest ? '<ul class="fs-combobox__list" id="' . $id . '-list" role="listbox" aria-label="Adressvorschläge" hidden></ul>' : '')
-            . '</div>' . ($suggest ? '<p class="fs-hint fs-address__hint" id="' . $id . '-hint">Tippen Sie die Adresse ein – wir schlagen passende Adressen vor.</p>' : '') . '</div>';
-        $html .= '<div class="fs-address__zip"><label class="fs-sublabel" for="' . $id . '-zip">PLZ</label><input class="fs-control" type="text" id="' . $id . '-zip" name="' . $inputName . '[zip]" value="' . $v('zip') . '" autocomplete="postal-code" inputmode="text" maxlength="10" data-fs-address-zip' . $req . '></div>';
-        $html .= '<div class="fs-address__city"><label class="fs-sublabel" for="' . $id . '-city">Ort</label><input class="fs-control" type="text" id="' . $id . '-city" name="' . $inputName . '[city]" value="' . $v('city') . '" autocomplete="address-level2" data-fs-address-city' . $req . '></div>';
+            . ($suggest ? '<ul class="fs-combobox__list" id="' . $id . '-list" role="listbox" aria-label="' . rex_escape(self::t($form, 'address_suggestions')) . '" hidden></ul>' : '')
+            . '</div>' . ($suggest ? '<p class="fs-hint fs-address__hint" id="' . $id . '-hint">' . rex_escape(self::t($form, 'address_hint')) . '</p>' : '') . '</div>';
+        $html .= '<div class="fs-address__zip"><label class="fs-sublabel" for="' . $id . '-zip">' . rex_escape(self::t($form, 'address_zip')) . '</label><input class="fs-control" type="text" id="' . $id . '-zip" name="' . $inputName . '[zip]" value="' . $v('zip') . '" autocomplete="postal-code" inputmode="text" maxlength="10" data-fs-address-zip' . $req . '></div>';
+        $html .= '<div class="fs-address__city"><label class="fs-sublabel" for="' . $id . '-city">' . rex_escape(self::t($form, 'address_city')) . '</label><input class="fs-control" type="text" id="' . $id . '-city" name="' . $inputName . '[city]" value="' . $v('city') . '" autocomplete="address-level2" data-fs-address-city' . $req . '></div>';
         if ($withCountry) {
             $list = $countries ?: array_keys(Address::COUNTRIES);
             $current = (string) ($value['country'] ?? '') ?: $list[0];
-            $html .= '<div class="fs-address__country"><label class="fs-sublabel" for="' . $id . '-country">Land</label><select class="fs-control fs-control--select" id="' . $id . '-country" name="' . $inputName . '[country]" autocomplete="country" data-fs-address-country>';
+            $html .= '<div class="fs-address__country"><label class="fs-sublabel" for="' . $id . '-country">' . rex_escape(self::t($form, 'address_country')) . '</label><select class="fs-control fs-control--select" id="' . $id . '-country" name="' . $inputName . '[country]" autocomplete="country" data-fs-address-country>';
             foreach ($list as $code) {
-                $html .= '<option value="' . $code . '"' . ($code === $current ? ' selected' : '') . '>' . rex_escape(Address::COUNTRIES[$code]) . '</option>';
+                $html .= '<option value="' . $code . '"' . ($code === $current ? ' selected' : '') . '>' . rex_escape(Address::countryName($code, $form)) . '</option>';
             }
             $html .= '</select></div>';
         }
@@ -469,25 +468,25 @@ final class Renderer
         while (count($rows) < max(1, $min)) {
             $rows[] = [];
         }
-        $rowLabel = (string) ($field['row_label'] ?? '') ?: 'Eintrag';
+        $rowLabel = (string) ($field['row_label'] ?? '') ?: self::t($form, 'repeater_row');
         $html = '<div class="fs-repeater" data-fs-repeater data-min="' . $min . '" data-max="' . $max . '" data-row-label="' . rex_escape($rowLabel) . '"' . $aria . '>';
         $html .= '<ol class="fs-repeater__rows" data-fs-rows>';
         foreach ($rows as $i => $row) {
-            $html .= self::repeaterRow($subs, $id, $inputName, (string) $i, $row, $rowLabel, $i + 1);
+            $html .= self::repeaterRow($form, $subs, $id, $inputName, (string) $i, $row, $rowLabel, $i + 1);
         }
         $html .= '</ol>';
-        $html .= '<template data-fs-row-template>' . self::repeaterRow($subs, $id, $inputName, '__I__', [], $rowLabel, 0) . '</template>';
+        $html .= '<template data-fs-row-template>' . self::repeaterRow($form, $subs, $id, $inputName, '__I__', [], $rowLabel, 0) . '</template>';
         $html .= '<button type="button" class="fs-button fs-button--secondary fs-repeater__add" data-fs-add>'
-            . '<span aria-hidden="true">+</span> ' . rex_escape((string) ($field['add_label'] ?? '') ?: $rowLabel . ' hinzufügen') . '</button>';
+            . '<span aria-hidden="true">+</span> ' . rex_escape((string) ($field['add_label'] ?? '') ?: self::t($form, 'repeater_add', ['label' => $rowLabel])) . '</button>';
         $html .= '<p class="fs-hint fs-repeater__status" aria-live="polite" data-fs-repeater-status></p>';
         return $html . '</div>';
     }
 
     /** @param list<array<string, mixed>> $subs */
-    private static function repeaterRow(array $subs, string $id, string $inputName, string $index, array $row, string $rowLabel, int $nr): string
+    private static function repeaterRow(Form $form, array $subs, string $id, string $inputName, string $index, array $row, string $rowLabel, int $nr): string
     {
         $html = '<li class="fs-repeater__row" data-fs-row><div class="fs-repeater__head"><span class="fs-repeater__title" data-fs-row-title>' . rex_escape($rowLabel) . ' ' . ($nr ?: '') . '</span>'
-            . '<button type="button" class="fs-link-button fs-repeater__remove" data-fs-remove>Entfernen</button></div><div class="fs-grid">';
+            . '<button type="button" class="fs-link-button fs-repeater__remove" data-fs-remove>' . rex_escape(self::t($form, 'repeater_remove')) . '</button></div><div class="fs-grid">';
         foreach ($subs as $sub) {
             $subName = (string) $sub['name'];
             $subId = $id . '-' . $index . '-' . $subName;
@@ -498,7 +497,7 @@ final class Renderer
             $label = '<label class="fs-sublabel" for="' . $subId . '">' . rex_escape((string) ($sub['label'] ?? $subName)) . (!empty($sub['required']) ? ' <span class="fs-req" aria-hidden="true">*</span>' : '') . '</label>';
             $type = (string) ($sub['type'] ?? 'text');
             if ('select' === $type) {
-                $control = '<select class="fs-control fs-control--select" id="' . $subId . '" name="' . $name . '"' . $req . '><option value="">Bitte wählen …</option>';
+                $control = '<select class="fs-control fs-control--select" id="' . $subId . '" name="' . $name . '"' . $req . '><option value="">' . rex_escape(self::t($form, 'select_placeholder')) . '</option>';
                 foreach (self::options($sub) as $opt) {
                     $control .= '<option value="' . rex_escape($opt['value']) . '"' . ((string) ($row[$subName] ?? '') === $opt['value'] ? ' selected' : '') . '>' . rex_escape($opt['label']) . '</option>';
                 }
@@ -576,8 +575,7 @@ final class Renderer
     }
 
     /**
-     * Einstellungen für form-studio.js (formslider-Funktionen). Leer, solange alles aus ist –
-     * dann bleibt das Markup wie bisher.
+     * Einstellungen für form-studio.js: Texte (immer) und eingeschaltete Ablauf-Funktionen.
      *
      * @return array<string, mixed>
      */
@@ -606,22 +604,17 @@ final class Renderer
         if (self::flag($form, 'datalayer')) {
             $config['datalayer'] = true;
         }
+        // Texte braucht das Skript immer (Meldungen, Übersicht, Wiederholgruppe …)
+        $texts = Texts::forJs($form);
         if (!$config) {
-            return [];
+            return ['i18n' => $texts];
         }
         // Ansage des Schritts für Screenreader, sobald eine der Schritt-Funktionen aktiv ist
         if (array_intersect_key($config, ['transition' => 1, 'nav' => 1, 'counter' => 1, 'auto' => 1])) {
             $config['live'] = true;
         }
         $config['key'] = $form->key;
-        $config['i18n'] = [
-            'step' => self::t('form_studio_fe_step_counter', 'Schritt {0} von {1}'),
-            'stepLive' => self::t('form_studio_fe_step_live', 'Schritt {0} von {1}: {2}'),
-            'review' => (string) $form->setting('review_title', 'Überprüfen'),
-            'restored' => self::t('form_studio_fe_draft_restored', 'Ihre Eingaben wurden wiederhergestellt.'),
-            'clear' => self::t('form_studio_fe_draft_clear', 'Eingaben löschen'),
-            'cleared' => self::t('form_studio_fe_draft_cleared', 'Ihre gespeicherten Eingaben wurden gelöscht.'),
-        ];
+        $config['i18n'] = $texts;
         return $config;
     }
 
@@ -633,10 +626,30 @@ final class Renderer
         return $classes ? ' ' . implode(' ', $classes) : '';
     }
 
-    /** Text aus den Sprachdateien, mit deutscher Vorgabe, falls der Schlüssel (noch) fehlt */
-    private static function t(string $key, string $fallback): string
+    /**
+     * Automatischer Text (nicht maskiert), siehe Texts.
+     *
+     * @param array<string, string|int|float> $replace
+     */
+    private static function t(Form $form, string $key, array $replace = []): string
     {
-        return rex_i18n::hasMsg($key) ? rex_i18n::msg($key) : $fallback;
+        return Texts::get($key, $replace, $form);
+    }
+
+    private static function lookupUrl(string $kind): string
+    {
+        return rex_url::frontendController(self::withClang(['rex-api-call' => 'form_studio_lookup', 'kind' => $kind]), false);
+    }
+
+    /**
+     * Bei mehreren Sprachen die aktuelle mitgeben (index.php kennt sie sonst nicht).
+     *
+     * @param array<string, string> $params
+     * @return array<string, string|int>
+     */
+    private static function withClang(array $params): array
+    {
+        return rex_clang::count() > 1 ? $params + ['clang' => rex_clang::getCurrentId()] : $params;
     }
 
     private static function attr(string $name, mixed $value): string
