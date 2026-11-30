@@ -153,6 +153,7 @@ final class Texts
         if (!isset(self::$cache[$cacheKey])) {
             $text = self::configured($key, $clangId);
             $text = '' !== $text ? $text : self::defaultText($key, self::language($clangId));
+            /** @var mixed $result Handler können Beliebiges zurückgeben */
             $result = rex_extension::registerPoint(new rex_extension_point('FORM_STUDIO_TEXT', $text, ['key' => $key, 'clang_id' => $clangId, 'form' => $form]));
             self::$cache[$cacheKey] = is_string($result) ? $result : $text;
         }
