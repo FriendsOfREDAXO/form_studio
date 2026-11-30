@@ -2,7 +2,7 @@
 
 Visueller Formular-Builder für REDAXO: Formulare in **Schritten** mit **Bedingungen**, Speicherung in einer automatisch angelegten **YForm-Tabelle**, **E-Mail** an das Haus und eine Kopie an die anfragende Person, **PDF** zum Herunterladen (pdfout) – barrierefrei und ohne Abhängigkeiten im Frontend.
 
-> Status: 0.3.0 – entstanden für einen Hotel-Bankettplaner, seit 0.2.0 mit den Funktionen von formslider, seit 0.3.0 mit Datenquellen, Wiederholgruppe, IBAN, Adresse und Live-Vorschau.
+> Status: 0.5.0 – entstanden für einen Hotel-Bankettplaner, seit 0.2.0 mit den Funktionen von formslider, seit 0.3.0 mit Datenquellen, Wiederholgruppe, IBAN, Adresse und Live-Vorschau, seit 0.5.0 mit zentral änderbaren Texten.
 
 ## Funktionen
 
@@ -90,6 +90,29 @@ Ein Knopf öffnet die Online-Seite, auf der ein Formular mit dem Modul „Form S
 Form Studio öffnet selbst kein Overlay – soll das Formular über der Seite erscheinen, die Klasse oder das Attribut eintragen, auf das das Overlay-Skript der Website reagiert.
 
 **Snippets automatisch anlegen** (mit dem AddOn *snippets*): Für jedes Formular entsteht ein Snippet `formular_<name>`, z. B. `[[snippet:formular_tagungsplaner]]` oder mit eigener Beschriftung `[[snippet:formular_tagungsplaner|text=Tagung anfragen]]`. Neue, duplizierte und gelöschte Formulare werden beim Speichern abgeglichen, inaktive Formulare haben ein inaktives Snippet. Ein umbenanntes Formular behält seinen Snippet-Schlüssel, damit bestehende Platzhalter funktionieren. Kategorie wählbar. In PHP: `FriendsOfRedaxo\FormStudio\Button::render('tagungsplaner', 'Tagung anfragen', ['event_type' => 'tagung'])`, `Button::url($formId, $preset)`, `Snippets::sync()`.
+
+## Texte
+
+Alle Texte, die Form Studio selbst einsetzt – Knöpfe (*Weiter*, *Zurück*), Überblick, Fehlermeldungen, Adresse, Wiederholgruppe, IBAN, Schalter, E-Mail und PDF – lassen sich unter **Form Studio → Texte** je Sprache ändern (Recht `form_studio[]`). Leere Felder verwenden den Standardtext, er steht grau im Feld. Platzhalter wie `{label}` oder `{min}` stehen beim jeweiligen Text.
+
+Reihenfolge, das Spätere gewinnt:
+
+1. Standardtext der Sprache (Deutsch und Englisch; andere Sprachen: Deutsch)
+2. Angabe unter **Texte**
+3. Extension Point `FORM_STUDIO_TEXT`
+
+Angaben im einzelnen Formular oder Feld (Beschriftung des Absende-Buttons, Dankestext, Betreff, „Ja“/„Nein“ des Schalters …) gehen immer vor. Die Kopie-E-Mail und das PDF verwenden die Sprache der Einsendung, die E-Mail an das Haus die Standardsprache der Website.
+
+Texte aus einer anderen Quelle (z. B. einer eigenen Textverwaltung) liefern:
+
+```php
+rex_extension::register('FORM_STUDIO_TEXT', static function (rex_extension_point $ep): string {
+    // Subject: aktueller Text mit Platzhaltern; Params: key, clang_id, form (Form oder null)
+    return 'nav_next' === $ep->getParam('key') ? 'Nächster Schritt' : $ep->getSubject();
+});
+```
+
+Die Rückgabe ist reiner Text (wird bei der Ausgabe maskiert). Direkt auf einen Text verweisen: `rex_url::backendPage('form_studio/texts', ['search' => 'nav_next'])` – gesucht wird in Schlüssel, Standardtext und eigenem Text. In eigenen Ausgaben: `FriendsOfRedaxo\FormStudio\Texts::get('error_required', ['label' => 'Name'])`; alle Schlüssel stehen in `Texts::TEXTS`. In eigenen PDF-Vorlagen genauso – Vorlagen aus Versionen vor 0.5.0 enthalten noch feste Texte.
 
 ## Gestaltung
 
@@ -202,6 +225,7 @@ Ist das AddOn [yform_encryption](https://github.com/FriendsOfREDAXO/yform_encryp
 | `FORM_STUDIO_OPTION_SOURCES` | eigene Datenquellen für Auswahlfelder: `[key => ['label' => …, 'options' => fn (array $field) => [['value' => …, 'label' => …], …]]]` |
 | `FORM_STUDIO_DUPLICATE_SETTINGS` | Einstellungen der Kopie beim Duplizieren anpassen (`original`, `key`); `yform_table` ist bereits entfernt |
 | `FORM_STUDIO_BUTTON_PRESET` | Vorbelegung eines Knopfs ergänzen (Subject: `['feld' => 'wert']`, Param `form`: `Form`), z. B. das Haus der aktuellen Domain |
+| `FORM_STUDIO_TEXT` | automatische Texte ändern (Subject: Text mit Platzhaltern, Params `key`, `clang_id`, `form`), siehe *Texte* |
 | `FORM_STUDIO_PREVIEW_HEAD` | zusätzliches HTML im `<head>` der Live-Vorschau, z. B. die Stylesheets der Website, damit die Vorschau wie im Frontend aussieht |
 
 ### Live-Vorschau im Builder

@@ -20,6 +20,7 @@ final class Submission
         public readonly array $data,
         public readonly string $domain,
         public readonly string $created,
+        public readonly int $clangId = 1,
     ) {}
 
     public static function table(): string
@@ -44,7 +45,7 @@ final class Submission
         $sql->setValue('clang_id', rex_clang::getCurrentId());
         $sql->setValue('createdate', $created);
         $sql->insert();
-        return new self((int) $sql->getLastId(), $form->id, $token, $data, $domain, $created);
+        return new self((int) $sql->getLastId(), $form->id, $token, $data, $domain, $created, rex_clang::getCurrentId());
     }
 
     /**
@@ -75,7 +76,7 @@ final class Submission
         if (!$row) {
             return null;
         }
-        return new self((int) $row['id'], (int) $row['form_id'], (string) $row['token'], json_decode((string) $row['data'], true) ?: [], (string) $row['domain'], (string) $row['createdate']);
+        return new self((int) $row['id'], (int) $row['form_id'], (string) $row['token'], json_decode((string) $row['data'], true) ?: [], (string) $row['domain'], (string) $row['createdate'], (int) $row['clang_id']);
     }
 
     /** Wert eines Felds (Rohwert) */

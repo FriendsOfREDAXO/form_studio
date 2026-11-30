@@ -5,6 +5,7 @@ use FriendsOfRedaxo\FormStudio\FieldTypes;
 use FriendsOfRedaxo\FormStudio\Form;
 use FriendsOfRedaxo\FormStudio\PdfTemplates;
 use FriendsOfRedaxo\FormStudio\Templates;
+use FriendsOfRedaxo\FormStudio\Texts;
 use FriendsOfRedaxo\FormStudio\YFormImport;
 use FriendsOfRedaxo\FormStudio\YFormSync;
 
@@ -143,6 +144,8 @@ if ('edit' === $func && ($form = Form::get($id))) {
         'form_studio_set_class_checkbox', 'form_studio_set_class_radio', 'form_studio_set_class_button_primary', 'form_studio_set_class_button_primary_help',
         'form_studio_set_class_button_secondary', 'form_studio_set_class_button_secondary_help',
     ];
+    // Zentrale Texte, die ein Formular überschreiben kann
+    $textKeys = ['submit_label', 'review_title', 'success_title', 'success_text', 'pdf_signature_labels'];
     $config = [
         'types' => FieldTypes::all(),
         'operators' => Conditions::OPERATORS,
@@ -150,6 +153,7 @@ if ('edit' === $func && ($form = Form::get($id))) {
         'graphicsUrl' => rex_addon::get('form_studio')->getAssetsUrl('seating/'),
         'yformTable' => YFormSync::tableName($form),
         'defaults' => Form::DEFAULTS,
+        'texts' => array_combine($textKeys, array_map(static fn (string $k): string => Texts::get($k, [], $form), $textKeys)),
         'pdfTemplates' => PdfTemplates::all(),
         'mediaTypes' => 'jpg,jpeg,png,gif,svg,webp,avif',
         'i18n' => array_combine($i18nKeys, array_map(static fn (string $k): string => rex_i18n::rawMsg($k), $i18nKeys)),

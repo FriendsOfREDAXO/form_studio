@@ -24,10 +24,6 @@ form_studio_import_table_missing = The YForm table {0} does not exist.
 form_studio_import_duplicate = duplicate field name
 form_studio_import_description = Imported from YForm table {0}
 
-form_studio_switch_on = Yes
-form_studio_switch_off = No
-form_studio_switch_required = Please switch on "{0}".
-
 form_studio_module_form = Form
 form_studio_module_please_choose = Please choose …
 form_studio_module_help = Design forms under <a href="{0}">Form Studio → Forms</a>.
@@ -109,13 +105,6 @@ form_studio_set_draft_days = Delete draft after … days
 form_studio_set_datalayer = Report events to the dataLayer
 form_studio_set_datalayer_help = Reports step changes, submit and success to window.dataLayer if present on the page. No input is transmitted.
 
-# formslider (FRONT)
-form_studio_fe_step_counter = Step {0} of {1}
-form_studio_fe_step_live = Step {0} of {1}: {2}
-form_studio_fe_draft_restored = Your entries have been restored.
-form_studio_fe_draft_clear = Clear entries
-form_studio_fe_draft_cleared = Your saved entries have been deleted.
-
 # PDF (Vorlagen, Unterschrift)
 form_studio_set_pdf_outro = Closing text in the PDF
 form_studio_set_pdf_outro_help = Shown below the entries, e.g. notes on payment or cancellation.
@@ -160,3 +149,28 @@ form_studio_set_class_button_primary = Classes for the main button (next, submit
 form_studio_set_class_button_primary_help = e.g. “uk-button uk-button-primary” or “btn btn-primary”
 form_studio_set_class_button_secondary = Classes for other buttons (back, PDF, − / +)
 form_studio_set_class_button_secondary_help = e.g. “uk-button uk-button-default” or “btn btn-outline-secondary”
+
+# Texte
+form_studio_texts = Texts
+form_studio_texts_title = Automatic texts on the website
+form_studio_texts_intro = Form Studio inserts these texts itself: buttons, notes, error messages, e-mails and PDF. Empty fields use the default text (shown in grey). Settings of an individual form, e.g. the label of the submit button, take precedence.
+form_studio_texts_placeholders = Placeholders:
+form_studio_texts_search = Search texts
+form_studio_texts_search_help = Text or key, e.g. "Next" or "error_"
+form_studio_texts_found = {0} of {1} texts
+form_studio_texts_saved = Texts saved.
+form_studio_texts_incomplete = Not saved: the server did not accept all entries (increase the PHP setting max_input_vars).
+form_studio_texts_save = Save texts
+form_studio_texts_denied = You do not have permission for Form Studio.
+form_studio_texts_group_nav = Navigation
+form_studio_texts_group_review = Overview before submitting
+form_studio_texts_group_success = After submitting
+form_studio_texts_group_fields = Fields
+form_studio_texts_group_error = Error messages
+form_studio_texts_group_switch = Switch and consent
+form_studio_texts_group_repeater = Repeater
+form_studio_texts_group_iban = IBAN
+form_studio_texts_group_address = Address
+form_studio_texts_group_draft = Draft in the browser
+form_studio_texts_group_mail = E-mail
+form_studio_texts_group_pdf = PDF

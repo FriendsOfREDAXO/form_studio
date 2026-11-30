@@ -33,7 +33,7 @@ class Lookup extends rex_api_function
             exit;
         }
         if ('address' === $kind) {
-            rex_response::sendJson(['items' => Address::suggest(rex_get('q', 'string', ''), rex_get('lang', 'string', 'de'), rex_get('countries', 'string', ''))]);
+            rex_response::sendJson(['items' => Address::suggest(rex_get('q', 'string', ''), rex_get('lang', 'string', 'de'), rex_get('countries', 'string', ''), rex_get('clang', 'int', 0))]);
             exit;
         }
         if ('iban' === $kind) {

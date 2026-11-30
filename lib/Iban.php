@@ -55,17 +55,17 @@ final class Iban
     }
 
     /** @return string '' = gültig, sonst Fehlermeldung */
-    public static function check(string $iban): string
+    public static function check(string $iban, ?Form $form = null): string
     {
         $iban = self::normalize($iban);
         if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{8,30}$/', $iban)) {
-            return 'Bitte geben Sie eine vollständige IBAN an (z. B. DE89 3704 0044 0532 0130 00).';
+            return Texts::get('error_iban_format', [], $form);
         }
         $country = substr($iban, 0, 2);
         if (isset(self::LENGTHS[$country]) && strlen($iban) !== self::LENGTHS[$country]) {
-            return 'Eine IBAN aus ' . $country . ' hat ' . self::LENGTHS[$country] . ' Zeichen – bitte prüfen Sie die Eingabe.';
+            return Texts::get('error_iban_length', ['country' => $country, 'length' => self::LENGTHS[$country]], $form);
         }
-        return 1 === self::mod97(substr($iban, 4) . substr($iban, 0, 4)) ? '' : 'Die IBAN ist nicht gültig (Prüfziffer stimmt nicht). Bitte prüfen Sie die Eingabe.';
+        return 1 === self::mod97(substr($iban, 4) . substr($iban, 0, 4)) ? '' : Texts::get('error_iban_check', [], $form);
     }
 
     /**

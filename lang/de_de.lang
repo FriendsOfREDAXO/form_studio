@@ -24,10 +24,6 @@ form_studio_import_table_missing = Die YForm-Tabelle {0} gibt es nicht.
 form_studio_import_duplicate = Feldname doppelt
 form_studio_import_description = Übernommen aus der YForm-Tabelle {0}
 
-form_studio_switch_on = Ja
-form_studio_switch_off = Nein
-form_studio_switch_required = Bitte schalten Sie „{0}“ ein.
-
 form_studio_module_form = Formular
 form_studio_module_please_choose = Bitte wählen …
 form_studio_module_help = Formulare gestalten unter <a href="{0}">Form Studio → Formulare</a>.
@@ -109,13 +105,6 @@ form_studio_set_draft_days = Zwischenstand löschen nach … Tagen
 form_studio_set_datalayer = Ereignisse an den dataLayer melden
 form_studio_set_datalayer_help = Meldet Schrittwechsel, Absenden und Erfolg an window.dataLayer, falls auf der Seite vorhanden. Es werden keine Eingaben übertragen.
 
-# formslider (FRONT)
-form_studio_fe_step_counter = Schritt {0} von {1}
-form_studio_fe_step_live = Schritt {0} von {1}: {2}
-form_studio_fe_draft_restored = Ihre Eingaben wurden wiederhergestellt.
-form_studio_fe_draft_clear = Eingaben löschen
-form_studio_fe_draft_cleared = Ihre gespeicherten Eingaben wurden gelöscht.
-
 # PDF (Vorlagen, Unterschrift)
 form_studio_set_pdf_outro = Schlusstext im PDF
 form_studio_set_pdf_outro_help = Steht unter den Angaben, z. B. Hinweise zu Zahlung oder Stornierung.
@@ -160,3 +149,28 @@ form_studio_set_class_button_primary = Klassen für den Haupt-Button (Weiter, Ab
 form_studio_set_class_button_primary_help = z. B. „uk-button uk-button-primary“ oder „btn btn-primary“
 form_studio_set_class_button_secondary = Klassen für weitere Buttons (Zurück, PDF, − / +)
 form_studio_set_class_button_secondary_help = z. B. „uk-button uk-button-default“ oder „btn btn-outline-secondary“
+
+# Texte
+form_studio_texts = Texte
+form_studio_texts_title = Automatische Texte auf der Website
+form_studio_texts_intro = Diese Texte setzt Form Studio selbst ein: Knöpfe, Hinweise, Fehlermeldungen, E-Mails und PDF. Leere Felder übernehmen den Standardtext (grau im Feld). Angaben im einzelnen Formular, z. B. die Beschriftung des Absende-Buttons, gehen vor.
+form_studio_texts_placeholders = Platzhalter:
+form_studio_texts_search = Texte durchsuchen
+form_studio_texts_search_help = Text oder Schlüssel, z. B. „Weiter“ oder „error_“
+form_studio_texts_found = {0} von {1} Texten
+form_studio_texts_saved = Texte gespeichert.
+form_studio_texts_incomplete = Nicht gespeichert: Der Server hat nicht alle Eingaben angenommen (PHP-Einstellung max_input_vars erhöhen).
+form_studio_texts_save = Texte speichern
+form_studio_texts_denied = Ihnen fehlt die Berechtigung für Form Studio.
+form_studio_texts_group_nav = Navigation
+form_studio_texts_group_review = Überblick vor dem Absenden
+form_studio_texts_group_success = Nach dem Absenden
+form_studio_texts_group_fields = Felder
+form_studio_texts_group_error = Fehlermeldungen
+form_studio_texts_group_switch = Schalter und Einwilligung
+form_studio_texts_group_repeater = Wiederholgruppe
+form_studio_texts_group_iban = IBAN
+form_studio_texts_group_address = Adresse
+form_studio_texts_group_draft = Zwischenstand im Browser
+form_studio_texts_group_mail = E-Mail
+form_studio_texts_group_pdf = PDF
